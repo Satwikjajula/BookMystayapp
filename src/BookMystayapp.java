@@ -1,88 +1,81 @@
 import java.util.*;
 
+
 public class BookMyStayApp {
 
     public static void main(String[] args) {
 
-        BookingHistory history = new BookingHistory();
-        BookingReportService reportService = new BookingReportService();
+        RoomInventory inventory = new RoomInventory();
+        BookingValidator validator = new BookingValidator(inventory);
 
-        history.addBooking(new Reservation("RES101", "Satwik", "Single Room"));
-        history.addBooking(new Reservation("RES102", "Rahul", "Double Room"));
-        history.addBooking(new Reservation("RES103", "Anita", "Suite Room"));
-
-        history.displayHistory();
-
-        reportService.generateReport(history.getAllBookings());
-    }
-
-    static class Reservation {
-        private String reservationId;
-        private String guestName;
-        private String roomType;
-
-        public Reservation(String reservationId, String guestName, String roomType) {
-            this.reservationId = reservationId;
-            this.guestName = guestName;
-            this.roomType = roomType;
+        try {
+            validator.validateBooking("Single Room", 1);
+            System.out.println("Booking is valid\n");
+        } catch (InvalidBookingException e) {
+            System.out.println("Error: " + e.getMessage());
         }
 
-        public String getReservationId() {
-            return reservationId;
+        try {
+            validator.validateBooking("Luxury Room", 1);
+        } catch (InvalidBookingException e) {
+            System.out.println("Error: " + e.getMessage());
         }
 
-        public String getGuestName() {
-            return guestName;
-        }
-
-        public String getRoomType() {
-            return roomType;
+        try {
+            validator.validateBooking("Suite Room", 5);
+        } catch (InvalidBookingException e) {
+            System.out.println("Error: " + e.getMessage());
         }
     }
 
-    static class BookingHistory {
-
-        private List<Reservation> bookings = new ArrayList<>();
-
-        public void addBooking(Reservation reservation) {
-            bookings.add(reservation);
-        }
-
-        public List<Reservation> getAllBookings() {
-            return bookings;
-        }
-
-        public void displayHistory() {
-            System.out.println("Booking History:");
-
-            for (Reservation r : bookings) {
-                System.out.println(
-                        r.getReservationId() + " | " +
-                                r.getGuestName() + " | " +
-                                r.getRoomType()
-                );
-            }
-            System.out.println();
+    static class InvalidBookingException extends Exception {
+        public InvalidBookingException(String message) {
+            super(message);
         }
     }
 
-    static class BookingReportService {
+    static class RoomInventory {
 
-        public void generateReport(List<Reservation> bookings) {
+        private Map<String, Integer> availability = new HashMap<>();
 
-            System.out.println("Booking Report Summary:");
+        public RoomInventory() {
+            availability.put("Single Room", 2);
+            availability.put("Double Room", 1);
+            availability.put("Suite Room", 1);
+        }
 
-            Map<String, Integer> roomCount = new HashMap<>();
+        public boolean isValidRoomType(String type) {
+            return availability.containsKey(type);
+        }
 
-            for (Reservation r : bookings) {
-                roomCount.put(
-                        r.getRoomType(),
-                        roomCount.getOrDefault(r.getRoomType(), 0) + 1
-                );
+        public int getAvailableRooms(String type) {
+            return availability.getOrDefault(type, 0);
+        }
+    }
+
+    static class BookingValidator {
+
+        private RoomInventory inventory;
+
+        public BookingValidator(RoomInventory inventory) {
+            this.inventory = inventory;
+        }
+
+        public void validateBooking(String roomType, int quantity)
+                throws InvalidBookingException {
+
+            if (!inventory.isValidRoomType(roomType)) {
+                throw new InvalidBookingException("Invalid room type: " + roomType);
             }
 
-            for (String type : roomCount.keySet()) {
-                System.out.println(type + " booked: " + roomCount.get(type));
+            if (quantity <= 0) {
+                throw new InvalidBookingException("Quantity must be greater than zero");
+            }
+
+            if (inventory.getAvailableRooms(roomType) < quantity) {
+                throw new InvalidBookingException(
+                        "Not enough rooms available for " + roomType
+                );
             }
         }
     }
