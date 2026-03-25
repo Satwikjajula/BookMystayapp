@@ -1,122 +1,59 @@
-import java.util.HashMap;
+import java.util.LinkedList;
+import java.util.Queue;
+
 
 public class BookMyStayApp {
 
     public static void main(String[] args) {
 
-        RoomInventory inventory = new RoomInventory();
-        SearchService searchService = new SearchService(inventory);
+        BookingQueue bookingQueue = new BookingQueue();
 
-        searchService.showAvailableRooms();
+        bookingQueue.addRequest(new Reservation("Satwik", "Single Room"));
+        bookingQueue.addRequest(new Reservation("Rahul", "Double Room"));
+        bookingQueue.addRequest(new Reservation("Anita", "Suite Room"));
+
+        bookingQueue.displayQueue();
     }
 
-    static class RoomInventory {
+    static class Reservation {
+        private String guestName;
+        private String roomType;
 
-        private HashMap<String, Integer> availability;
-
-        public RoomInventory() {
-            availability = new HashMap<>();
-
-            availability.put("Single Room", 5);
-            availability.put("Double Room", 0); // Not available
-            availability.put("Suite Room", 2);
+        public Reservation(String guestName, String roomType) {
+            this.guestName = guestName;
+            this.roomType = roomType;
         }
 
-        public int getAvailability(String type) {
-            return availability.getOrDefault(type, 0);
+        public String getGuestName() {
+            return guestName;
         }
 
-        public HashMap<String, Integer> getAllRooms() {
-            return availability;
-        }
-    }
-
-
-    static abstract class Room {
-        String type;
-        int beds;
-        double price;
-
-        public Room(String type, int beds, double price) {
-            this.type = type;
-            this.beds = beds;
-            this.price = price;
-        }
-
-        public abstract String getDescription();
-    }
-
-    static class SingleRoom extends Room {
-        public SingleRoom() {
-            super("Single Room", 1, 1999);
-        }
-
-        public String getDescription() {
-            return "Ideal for solo travelers";
+        public String getRoomType() {
+            return roomType;
         }
     }
 
-    static class DoubleRoom extends Room {
-        public DoubleRoom() {
-            super("Double Room", 2, 3499);
+    static class BookingQueue {
+
+        private Queue<Reservation> queue;
+
+        public BookingQueue() {
+            queue = new LinkedList<>();
         }
 
-        public String getDescription() {
-            return "Comfortable for two guests";
-        }
-    }
-
-    static class SuiteRoom extends Room {
-        public SuiteRoom() {
-            super("Suite Room", 3, 5999);
+        public void addRequest(Reservation reservation) {
+            queue.offer(reservation);
+            System.out.println("Request added for " + reservation.getGuestName());
         }
 
-        public String getDescription() {
-            return "Luxury suite experience";
-        }
-    }
+        public void displayQueue() {
 
+            System.out.println("\nBooking Request Queue:\n");
 
-    static class SearchService {
-
-        private RoomInventory inventory;
-
-        public SearchService(RoomInventory inventory) {
-            this.inventory = inventory;
-        }
-
-        public void showAvailableRooms() {
-
-            System.out.println("Available Rooms:\n");
-
-            for (String type : inventory.getAllRooms().keySet()) {
-
-                int available = inventory.getAvailability(type);
-
-                if (available > 0) {
-
-                    Room room = getRoom(type);
-
-                    System.out.println("Room Type: " + room.type);
-                    System.out.println("Beds: " + room.beds);
-                    System.out.println("Price: ₹" + room.price);
-                    System.out.println("Available: " + available);
-                    System.out.println("Description: " + room.getDescription());
-                    System.out.println();
-                }
-            }
-        }
-
-        private Room getRoom(String type) {
-            switch (type) {
-                case "Single Room":
-                    return new SingleRoom();
-                case "Double Room":
-                    return new DoubleRoom();
-                case "Suite Room":
-                    return new SuiteRoom();
-                default:
-                    return null;
+            for (Reservation r : queue) {
+                System.out.println("Guest: " + r.getGuestName());
+                System.out.println("Requested Room: " + r.getRoomType());
+                System.out.println();
             }
         }
     }
