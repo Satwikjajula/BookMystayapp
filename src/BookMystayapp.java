@@ -1,19 +1,20 @@
 import java.util.*;
 
+
 public class BookMyStayApp {
 
     public static void main(String[] args) {
 
+        BookingQueue queue = new BookingQueue();
         RoomInventory inventory = new RoomInventory();
-        BookingQueue bookingQueue = new BookingQueue();
-        BookingService bookingService = new BookingService(inventory);
+        BookingService service = new BookingService(inventory);
 
-        bookingQueue.addRequest(new Reservation("Satwik", "Single Room"));
-        bookingQueue.addRequest(new Reservation("Rahul", "Single Room"));
-        bookingQueue.addRequest(new Reservation("Anita", "Suite Room"));
-        bookingQueue.addRequest(new Reservation("Kiran", "Double Room"));
+        queue.addRequest(new Reservation("Satwik", "Single Room"));
+        queue.addRequest(new Reservation("Rahul", "Single Room"));
+        queue.addRequest(new Reservation("Anita", "Suite Room"));
+        queue.addRequest(new Reservation("Kiran", "Double Room"));
 
-        bookingService.processBookings(bookingQueue);
+        service.process(queue);
     }
 
     static class Reservation {
@@ -41,7 +42,7 @@ public class BookMyStayApp {
             queue.offer(r);
         }
 
-        public Reservation getNextRequest() {
+        public Reservation getNext() {
             return queue.poll();
         }
 
@@ -63,7 +64,7 @@ public class BookMyStayApp {
             return availability.getOrDefault(type, 0);
         }
 
-        public void decreaseRoom(String type) {
+        public void reduce(String type) {
             availability.put(type, availability.get(type) - 1);
         }
     }
@@ -71,57 +72,50 @@ public class BookMyStayApp {
     static class BookingService {
 
         private RoomInventory inventory;
-
-        private HashMap<String, Set<String>> allocatedRooms = new HashMap<>();
-
         private Set<String> allRoomIds = new HashSet<>();
+        private HashMap<String, Set<String>> allocated = new HashMap<>();
 
         public BookingService(RoomInventory inventory) {
             this.inventory = inventory;
         }
 
-        public void processBookings(BookingQueue queue) {
+        public void process(BookingQueue queue) {
 
             while (!queue.isEmpty()) {
 
-                Reservation r = queue.getNextRequest();
+                Reservation r = queue.getNext();
                 String type = r.getRoomType();
-
-                System.out.println("Processing: " + r.getGuestName());
 
                 if (inventory.getAvailability(type) > 0) {
 
-                    String roomId = generateRoomId(type);
+                    String roomId = generateId(type);
 
-                    // Ensure uniqueness
                     while (allRoomIds.contains(roomId)) {
-                        roomId = generateRoomId(type);
+                        roomId = generateId(type);
                     }
 
                     allRoomIds.add(roomId);
 
-                    allocatedRooms
+                    allocated
                             .computeIfAbsent(type, k -> new HashSet<>())
                             .add(roomId);
 
+                    inventory.reduce(type);
 
-                    inventory.decreaseRoom(type);
-
-                    System.out.println("Booking Confirmed!");
+                    System.out.println("Booking Confirmed:");
                     System.out.println("Guest: " + r.getGuestName());
                     System.out.println("Room Type: " + type);
                     System.out.println("Room ID: " + roomId);
                     System.out.println();
 
                 } else {
-                    System.out.println("Booking Failed (No Availability) for "
-                            + r.getGuestName());
+                    System.out.println("No rooms available for " + r.getGuestName());
                     System.out.println();
                 }
             }
         }
 
-        private String generateRoomId(String type) {
+        private String generateId(String type) {
             return type.substring(0, 2).toUpperCase() + "-" + (int)(Math.random() * 1000);
         }
     }
