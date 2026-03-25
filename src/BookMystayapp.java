@@ -1,3 +1,4 @@
+import java.io.*;
 import java.util.*;
 
 
@@ -5,55 +6,50 @@ public class BookMyStayApp {
 
     public static void main(String[] args) {
 
+        PersistenceService service = new PersistenceService();
+
         RoomInventory inventory = new RoomInventory();
-        BookingQueue queue = new BookingQueue();
+        BookingHistory history = new BookingHistory();
 
-        queue.addRequest(new Reservation("Satwik", "Single Room"));
-        queue.addRequest(new Reservation("Rahul", "Single Room"));
-        queue.addRequest(new Reservation("Anita", "Double Room"));
-        queue.addRequest(new Reservation("Kiran", "Suite Room"));
+        history.addBooking(new Reservation("RES101", "Satwik", "Single Room"));
+        history.addBooking(new Reservation("RES102", "Rahul", "Double Room"));
 
+        service.saveData(inventory, history);
 
-        Thread t1 = new Thread(new BookingProcessor(queue, inventory), "Thread-1");
-        Thread t2 = new Thread(new BookingProcessor(queue, inventory), "Thread-2");
+        System.out.println("Data saved successfully.\n");
 
-        t1.start();
-        t2.start();
+        inventory = null;
+        history = null;
+
+        SystemState restored = service.loadData();
+
+        if (restored != null) {
+            System.out.println("Data restored successfully.\n");
+
+            restored.inventory.display();
+            restored.history.display();
+        } else {
+            System.out.println("No data found or failed to restore.");
+        }
     }
 
-    static class Reservation {
-        private String guestName;
+    static class Reservation implements Serializable {
+        private String id;
+        private String guest;
         private String roomType;
 
-        public Reservation(String guestName, String roomType) {
-            this.guestName = guestName;
+        public Reservation(String id, String guest, String roomType) {
+            this.id = id;
+            this.guest = guest;
             this.roomType = roomType;
         }
 
-        public String getGuestName() {
-            return guestName;
-        }
-
-        public String getRoomType() {
-            return roomType;
+        public String toString() {
+            return id + " | " + guest + " | " + roomType;
         }
     }
 
-
-    static class BookingQueue {
-        private Queue<Reservation> queue = new LinkedList<>();
-
-        public synchronized void addRequest(Reservation r) {
-            queue.offer(r);
-        }
-
-        public synchronized Reservation getRequest() {
-            return queue.poll();
-        }
-    }
-
-    static class RoomInventory {
-
+    static class RoomInventory implements Serializable {
         private Map<String, Integer> availability = new HashMap<>();
 
         public RoomInventory() {
@@ -62,50 +58,60 @@ public class BookMyStayApp {
             availability.put("Suite Room", 1);
         }
 
-        public synchronized boolean bookRoom(String type) {
-
-            int count = availability.getOrDefault(type, 0);
-
-            if (count > 0) {
-                availability.put(type, count - 1);
-                return true;
-            }
-            return false;
+        public void display() {
+            System.out.println("Inventory: " + availability);
         }
     }
 
+    static class BookingHistory implements Serializable {
+        private List<Reservation> bookings = new ArrayList<>();
 
-    static class BookingProcessor implements Runnable {
-
-        private BookingQueue queue;
-        private RoomInventory inventory;
-
-        public BookingProcessor(BookingQueue queue, RoomInventory inventory) {
-            this.queue = queue;
-            this.inventory = inventory;
+        public void addBooking(Reservation r) {
+            bookings.add(r);
         }
 
-        @Override
-        public void run() {
+        public void display() {
+            System.out.println("Booking History:");
+            for (Reservation r : bookings) {
+                System.out.println(r);
+            }
+        }
+    }
 
-            while (true) {
+    static class SystemState implements Serializable {
+        RoomInventory inventory;
+        BookingHistory history;
 
-                Reservation r = queue.getRequest();
+        public SystemState(RoomInventory inventory, BookingHistory history) {
+            this.inventory = inventory;
+            this.history = history;
+        }
+    }
 
-                if (r == null) break;
+    static class PersistenceService {
 
-                synchronized (inventory) {
+        private static final String FILE_NAME = "system_data.ser";
 
-                    if (inventory.bookRoom(r.getRoomType())) {
-                        System.out.println(Thread.currentThread().getName()
-                                + " booked for " + r.getGuestName()
-                                + " (" + r.getRoomType() + ")");
-                    } else {
-                        System.out.println(Thread.currentThread().getName()
-                                + " failed for " + r.getGuestName()
-                                + " (" + r.getRoomType() + ")");
-                    }
-                }
+        public void saveData(RoomInventory inventory, BookingHistory history) {
+            try (ObjectOutputStream out =
+                         new ObjectOutputStream(new FileOutputStream(FILE_NAME))) {
+
+                SystemState state = new SystemState(inventory, history);
+                out.writeObject(state);
+
+            } catch (IOException e) {
+                System.out.println("Error saving data: " + e.getMessage());
+            }
+        }
+
+        public SystemState loadData() {
+            try (ObjectInputStream in =
+                         new ObjectInputStream(new FileInputStream(FILE_NAME))) {
+
+                return (SystemState) in.readObject();
+
+            } catch (IOException | ClassNotFoundException e) {
+                return null; // graceful failure
             }
         }
     }
