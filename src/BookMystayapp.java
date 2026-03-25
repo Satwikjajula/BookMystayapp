@@ -6,32 +6,14 @@ public class BookMyStayApp {
     public static void main(String[] args) {
 
         RoomInventory inventory = new RoomInventory();
-        BookingValidator validator = new BookingValidator(inventory);
+        CancellationService service = new CancellationService(inventory);
 
-        try {
-            validator.validateBooking("Single Room", 1);
-            System.out.println("Booking is valid\n");
-        } catch (InvalidBookingException e) {
-            System.out.println("Error: " + e.getMessage());
-        }
+        service.addBooking("RES101", "Single Room", "SR-101");
+        service.addBooking("RES102", "Double Room", "DR-201");
 
-        try {
-            validator.validateBooking("Luxury Room", 1);
-        } catch (InvalidBookingException e) {
-            System.out.println("Error: " + e.getMessage());
-        }
+        service.cancelBooking("RES101");
 
-        try {
-            validator.validateBooking("Suite Room", 5);
-        } catch (InvalidBookingException e) {
-            System.out.println("Error: " + e.getMessage());
-        }
-    }
-
-    static class InvalidBookingException extends Exception {
-        public InvalidBookingException(String message) {
-            super(message);
-        }
+        service.cancelBooking("RES101");
     }
 
     static class RoomInventory {
@@ -39,44 +21,65 @@ public class BookMyStayApp {
         private Map<String, Integer> availability = new HashMap<>();
 
         public RoomInventory() {
-            availability.put("Single Room", 2);
+            availability.put("Single Room", 1);
             availability.put("Double Room", 1);
-            availability.put("Suite Room", 1);
+            availability.put("Suite Room", 0);
         }
 
-        public boolean isValidRoomType(String type) {
-            return availability.containsKey(type);
+        public void increase(String type) {
+            availability.put(type, availability.getOrDefault(type, 0) + 1);
         }
 
-        public int getAvailableRooms(String type) {
-            return availability.getOrDefault(type, 0);
+        public void display() {
+            System.out.println("Current Inventory: " + availability);
         }
     }
 
-    static class BookingValidator {
+    static class CancellationService {
 
         private RoomInventory inventory;
 
-        public BookingValidator(RoomInventory inventory) {
+        private Map<String, String> bookingMap = new HashMap<>();
+
+
+        private Map<String, String> roomMap = new HashMap<>();
+
+        private Stack<String> rollbackStack = new Stack<>();
+
+        public CancellationService(RoomInventory inventory) {
             this.inventory = inventory;
         }
 
-        public void validateBooking(String roomType, int quantity)
-                throws InvalidBookingException {
+        public void addBooking(String resId, String type, String roomId) {
+            bookingMap.put(resId, type);
+            roomMap.put(resId, roomId);
+        }
 
-            if (!inventory.isValidRoomType(roomType)) {
-                throw new InvalidBookingException("Invalid room type: " + roomType);
+        public void cancelBooking(String resId) {
+
+            if (!bookingMap.containsKey(resId)) {
+                System.out.println("Cancellation Failed: Invalid Reservation ID " + resId);
+                return;
             }
 
-            if (quantity <= 0) {
-                throw new InvalidBookingException("Quantity must be greater than zero");
-            }
+            String type = bookingMap.get(resId);
+            String roomId = roomMap.get(resId);
 
-            if (inventory.getAvailableRooms(roomType) < quantity) {
-                throw new InvalidBookingException(
-                        "Not enough rooms available for " + roomType
-                );
-            }
+
+            rollbackStack.push(roomId);
+
+
+            inventory.increase(type);
+
+            bookingMap.remove(resId);
+            roomMap.remove(resId);
+
+            System.out.println("Booking Cancelled Successfully:");
+            System.out.println("Reservation ID: " + resId);
+            System.out.println("Released Room ID: " + roomId);
+            System.out.println();
+
+            inventory.display();
         }
     }
 }
