@@ -1,72 +1,89 @@
 import java.util.*;
 
-
 public class BookMyStayApp {
 
     public static void main(String[] args) {
 
-        AddOnServiceManager manager = new AddOnServiceManager();
+        BookingHistory history = new BookingHistory();
+        BookingReportService reportService = new BookingReportService();
 
-        String res1 = "RES101";
-        String res2 = "RES102";
+        history.addBooking(new Reservation("RES101", "Satwik", "Single Room"));
+        history.addBooking(new Reservation("RES102", "Rahul", "Double Room"));
+        history.addBooking(new Reservation("RES103", "Anita", "Suite Room"));
 
-        manager.addService(res1, new Service("Breakfast", 200));
-        manager.addService(res1, new Service("Airport Pickup", 500));
-        manager.addService(res2, new Service("Extra Bed", 300));
+        history.displayHistory();
 
-        manager.displayServices(res1);
-        manager.displayServices(res2);
+        reportService.generateReport(history.getAllBookings());
     }
 
-    static class Service {
-        private String name;
-        private double cost;
+    static class Reservation {
+        private String reservationId;
+        private String guestName;
+        private String roomType;
 
-        public Service(String name, double cost) {
-            this.name = name;
-            this.cost = cost;
+        public Reservation(String reservationId, String guestName, String roomType) {
+            this.reservationId = reservationId;
+            this.guestName = guestName;
+            this.roomType = roomType;
         }
 
-        public String getName() {
-            return name;
+        public String getReservationId() {
+            return reservationId;
         }
 
-        public double getCost() {
-            return cost;
+        public String getGuestName() {
+            return guestName;
+        }
+
+        public String getRoomType() {
+            return roomType;
         }
     }
 
-    static class AddOnServiceManager {
+    static class BookingHistory {
 
-        private Map<String, List<Service>> serviceMap = new HashMap<>();
+        private List<Reservation> bookings = new ArrayList<>();
 
-        public void addService(String reservationId, Service service) {
-
-            serviceMap
-                    .computeIfAbsent(reservationId, k -> new ArrayList<>())
-                    .add(service);
+        public void addBooking(Reservation reservation) {
+            bookings.add(reservation);
         }
 
-        public void displayServices(String reservationId) {
+        public List<Reservation> getAllBookings() {
+            return bookings;
+        }
 
-            List<Service> services = serviceMap.get(reservationId);
+        public void displayHistory() {
+            System.out.println("Booking History:");
 
-            if (services == null || services.isEmpty()) {
-                System.out.println("No services for Reservation: " + reservationId);
-                return;
+            for (Reservation r : bookings) {
+                System.out.println(
+                        r.getReservationId() + " | " +
+                                r.getGuestName() + " | " +
+                                r.getRoomType()
+                );
             }
-
-            double total = 0;
-
-            System.out.println("Services for Reservation: " + reservationId);
-
-            for (Service s : services) {
-                System.out.println("- " + s.getName() + " : ₹" + s.getCost());
-                total += s.getCost();
-            }
-
-            System.out.println("Total Add-On Cost: ₹" + total);
             System.out.println();
+        }
+    }
+
+    static class BookingReportService {
+
+        public void generateReport(List<Reservation> bookings) {
+
+            System.out.println("Booking Report Summary:");
+
+            Map<String, Integer> roomCount = new HashMap<>();
+
+            for (Reservation r : bookings) {
+                roomCount.put(
+                        r.getRoomType(),
+                        roomCount.getOrDefault(r.getRoomType(), 0) + 1
+                );
+            }
+
+            for (String type : roomCount.keySet()) {
+                System.out.println(type + " booked: " + roomCount.get(type));
+            }
         }
     }
 }
