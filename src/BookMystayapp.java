@@ -1,6 +1,5 @@
 import java.util.HashMap;
 
-
 public class BookMyStayApp {
 
     public static void main(String[] args) {
@@ -8,7 +7,7 @@ public class BookMyStayApp {
         RoomInventory inventory = new RoomInventory();
         SearchService searchService = new SearchService(inventory);
 
-        searchService.searchAvailableRooms();
+        searchService.showAvailableRooms();
     }
 
     static class RoomInventory {
@@ -17,19 +16,21 @@ public class BookMyStayApp {
 
         public RoomInventory() {
             availability = new HashMap<>();
+
             availability.put("Single Room", 5);
-            availability.put("Double Room", 0); // Example unavailable
+            availability.put("Double Room", 0); // Not available
             availability.put("Suite Room", 2);
         }
 
-        public int getAvailability(String roomType) {
-            return availability.getOrDefault(roomType, 0);
+        public int getAvailability(String type) {
+            return availability.getOrDefault(type, 0);
         }
 
         public HashMap<String, Integer> getAllRooms() {
             return availability;
         }
     }
+
 
     static abstract class Room {
         String type;
@@ -61,7 +62,7 @@ public class BookMyStayApp {
         }
 
         public String getDescription() {
-            return "Perfect for two guests";
+            return "Comfortable for two guests";
         }
     }
 
@@ -71,9 +72,10 @@ public class BookMyStayApp {
         }
 
         public String getDescription() {
-            return "Luxury experience";
+            return "Luxury suite experience";
         }
     }
+
 
     static class SearchService {
 
@@ -83,7 +85,7 @@ public class BookMyStayApp {
             this.inventory = inventory;
         }
 
-        public void searchAvailableRooms() {
+        public void showAvailableRooms() {
 
             System.out.println("Available Rooms:\n");
 
@@ -93,7 +95,7 @@ public class BookMyStayApp {
 
                 if (available > 0) {
 
-                    Room room = createRoom(type);
+                    Room room = getRoom(type);
 
                     System.out.println("Room Type: " + room.type);
                     System.out.println("Beds: " + room.beds);
@@ -105,7 +107,7 @@ public class BookMyStayApp {
             }
         }
 
-        private Room createRoom(String type) {
+        private Room getRoom(String type) {
             switch (type) {
                 case "Single Room":
                     return new SingleRoom();
